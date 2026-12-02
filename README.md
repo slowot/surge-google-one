@@ -1,6 +1,6 @@
 # surge-google-one
 
-Surge 模块：替换 Google One 订阅页面里的商品 ID（网页版 + App 内 protobuf），并拦掉 Google 的 QUIC 让 MITM 生效。
+Surge 模块：把 Google One 订阅页面里的商品 ID 替换为 **com.google.one.30tb.m**（网页版 + App 内 protobuf），并拦掉 Google 的 QUIC 让 MITM 生效。
 
 ## 安装
 
@@ -19,15 +19,16 @@ Surge 模块：替换 Google One 订阅页面里的商品 ID（网页版 + App �
 - `[Script]` — App 内 `GetDynamicStorefrontInfo`（protobuf）：解析 wire format，替换商品 ID 并修正长度前缀
 - `[MITM]` — one.google.com, subscriptionsmobile-pa.googleapis.com
 
-## 映射规则
+## 映射规则（目标统一为 com.google.one.30tb.m）
 
 | 源 ID | 目标 ID |
 |---|---|
-| g1.ios.30tb.ai.pro.m | com.google.GoogleMobile.30tb.m |
-| g1.ios.20tb.m.v2 | com.google.GoogleMobile.30tb.m |
-| com.google.one.30tb.m | com.google.GoogleMobile.30tb.m |
-| g1.ios.*30tb*（通配） | com.google.GoogleMobile.30tb.m |
-| com.google.one.*30tb*（通配） | com.google.GoogleMobile.30tb.m |
+| g1.ios.30tb.ai.pro.m | com.google.one.30tb.m |
+| g1.ios.20tb.m.v2 | com.google.one.30tb.m |
+| g1.ios.*30tb*（通配） | com.google.one.30tb.m |
+| com.google.one.*30tb*（通配） | com.google.one.30tb.m |
+
+目标 ID 本身（com.google.one.30tb.m）不会被改动——替换为自身等于无操作，脚本不会计入命中。
 
 脚本 `argument` 语法：`旧ID=新ID&旧ID2=新ID2`。带 `*` 的是叶子字符串子串匹配（`*` ≙ `[0-9A-Za-z._-]*`，不会越过 & " = 等分隔符），不带的是整字段精确匹配。
 要连其它档位一起捕获，把 `*30tb*` 改成 `*tb*`（Body Rewrite 那行的 30tb 也一起改）。
