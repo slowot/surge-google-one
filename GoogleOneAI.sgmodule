@@ -1,0 +1,20 @@
+#!name=Google 订阅商品 ID 替换
+#!desc=替换 Google 订阅页面里的商品 ID。网页版用 Body Rewrite 文本替换，App 内 protobuf 用脚本替换并修正长度。已合并三组已知 ID（g1.ios.30tb.ai.pro.m / g1.ios.20tb.m.v2 / com.google.one.30tb.m），并用通配捕获其它 30tb 变体。脚本 g1-rewrite.js 由本仓库 raw 地址引用，无需手动放置。
+#!category=Google
+
+[Rule]
+# 拦截 Google 的 QUIC（UDP 443），让 App 退回 HTTPS，MITM 才能生效
+AND,((DOMAIN-SUFFIX,googleapis.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,google.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+
+[Body Rewrite]
+# 网页版订阅页（文本，可直接替换）。前三对 = 已知 ID 精确替换；后两对 = 通配捕获其它 30tb 变体（只匹配 ID 字符，不越过 & " = 等分隔符）
+http-response ^https:\/\/one\.google\.com\/ai\? g1\.ios\.30tb\.ai\.pro\.m com.google.GoogleMobile.30tb.m g1\.ios\.20tb\.m\.v2 com.google.GoogleMobile.30tb.m com\.google\.one\.30tb\.m com.google.GoogleMobile.30tb.m g1\.ios\.[0-9A-Za-z._-]*30tb[0-9A-Za-z._-]* com.google.GoogleMobile.30tb.m com\.google\.one\.[0-9A-Za-z._-]*30tb[0-9A-Za-z._-]* com.google.GoogleMobile.30tb.m
+
+[Script]
+# App 内订阅页（二进制 protobuf，用脚本替换并修正长度）
+# argument 规则：不带 * = 整字段精确匹配；带 * = 叶子字符串子串匹配（* 等价于 [0-9A-Za-z._-]*）
+g1-storefront = type=http-response,pattern=^https:\/\/subscriptionsmobile-pa\.googleapis\.com\/\$rpc\/google\.internal\.subscriptions\.mobile\.v1\.SubscriptionsApiMobileService\/GetDynamicStorefrontInfo,requires-body=1,binary-body-mode=1,max-size=0,timeout=10,script-path=https://raw.githubusercontent.com/slowot/surge-google-one/main/g1-rewrite.js,argument="g1.ios.30tb.ai.pro.m=com.google.GoogleMobile.30tb.m&g1.ios.20tb.m.v2=com.google.GoogleMobile.30tb.m&com.google.one.30tb.m=com.google.GoogleMobile.30tb.m&g1.ios.*30tb*=com.google.GoogleMobile.30tb.m&com.google.one.*30tb*=com.google.GoogleMobile.30tb.m"
+
+[MITM]
+hostname = %APPEND% one.google.com, subscriptionsmobile-pa.googleapis.com
